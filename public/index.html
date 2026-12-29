@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>小丑德州联机桌</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #0b1f16; color: #f3e9d2; min-height: 100vh; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; }
+  header h1 { font-size: 19px; color: #e8c15a; letter-spacing: 2px; }
+  header .info { font-size: 12px; color: #b9c9ae; text-align: right; }
+  #status { text-align: center; font-size: 13px; color: #d8e6c8; padding: 2px 12px 8px; min-height: 20px; }
+  #tableWrap { position: relative; width: min(96vw, 560px); height: min(118vw, 640px); margin: 0 auto; }
+  #felt { position: absolute; inset: 9% 4%; border-radius: 50%/42%; background: radial-gradient(ellipse at center, #1e6b45 0%, #14532f 62%, #0d3d22 100%); border: 10px solid #5a3a1e; box-shadow: inset 0 0 60px rgba(0,0,0,.55), 0 10px 30px rgba(0,0,0,.5); }
+  #felt .emblem { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 44px; opacity: .14; }
+  #center { position: absolute; left: 50%; top: 47%; transform: translate(-50%,-50%); text-align: center; width: 86%; }
+  #pot { font-size: 15px; color: #e8c15a; font-weight: 700; margin-bottom: 6px; text-shadow: 0 1px 3px #000; }
+  #board { display: flex; gap: 5px; justify-content: center; min-height: 58px; }
+  .card { width: 40px; height: 56px; border-radius: 6px; background: #fdf8ec; color: #1c1c1c; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; font-size: 17px; line-height: 1.05; box-shadow: 0 2px 6px rgba(0,0,0,.45); }
+  .card.red { color: #c0272d; }
+  .card.back { background: repeating-linear-gradient(45deg, #7a1f2b 0 6px, #5d1620 6px 12px); border: 2px solid #e8c15a; color: transparent; }
+  .card.slot { background: rgba(255,255,255,.08); border: 1.5px dashed rgba(255,255,255,.25); box-shadow: none; }
+  .card.small { width: 32px; height: 45px; font-size: 14px; }
+  .seat { position: absolute; width: 104px; transform: translate(-50%,-50%); text-align: center; z-index: 3; }
+  .seat .hole { display: flex; gap: 3px; justify-content: center; min-height: 45px; margin-bottom: 2px; }
+  .seat.folded .hole, .seat.folded .plate { opacity: .38; }
+  .plate { background: rgba(10,26,18,.88); border: 1.5px solid #8a6d2f; border-radius: 10px; padding: 3px 6px; font-size: 12px; }
+  .seat.actor .plate { border-color: #ffd75e; box-shadow: 0 0 14px rgba(255,215,94,.85); }
+  .plate .name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .plate .stack { color: #e8c15a; font-weight: 700; }
+  .plate .act { color: #a8d08d; font-size: 11px; min-height: 14px; }
+  .dealerBtn { display: inline-block; background: #fdf8ec; color: #111; border-radius: 50%; width: 17px; height: 17px; line-height: 17px; font-size: 11px; font-weight: 800; margin-left: 3px; vertical-align: middle; }
+  .betChip { position: absolute; left: 50%; transform: translateX(-50%); background: #8a1f2d; color: #fff; border: 1.5px dashed #ffd75e; border-radius: 12px; font-size: 11px; font-weight: 700; padding: 1px 8px; margin-top: 3px; white-space: nowrap; }
+  .bubble { position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); background: #fdf8ec; color: #222; border-radius: 12px; padding: 4px 10px; font-size: 12px; white-space: nowrap; max-width: 150px; overflow: hidden; text-overflow: ellipsis; z-index: 5; }
+  #timerBar { height: 5px; background: rgba(255,255,255,.12); margin: 6px auto 0; width: min(96vw,560px); border-radius: 3px; overflow: hidden; visibility: hidden; }
+  #timerFill { height: 100%; background: #e8c15a; width: 100%; }
+  #controls { width: min(96vw,560px); margin: 10px auto; padding: 0 4px; }
+  .btnRow { display: flex; gap: 8px; }
+  button { flex: 1; border: none; border-radius: 12px; padding: 14px 6px; font-size: 16px; font-weight: 700; cursor: pointer; color: #fff; }
+  button:active { transform: scale(.97); }
+  .bFold { background: #6b7280; } .bCall { background: #1e7a46; } .bRaise { background: #b8860b; } .bAllin { background: #a31f34; }
+  .bMain { background: #b8860b; width: 100%; }
+  .bGhost { background: rgba(255,255,255,.1); color: #d8e6c8; font-size: 13px; padding: 9px 6px; }
+  #raiseBox { display: none; margin-top: 10px; background: rgba(255,255,255,.06); border-radius: 12px; padding: 12px; }
+  #raiseBox input[type=range] { width: 100%; accent-color: #e8c15a; height: 34px; }
+  #raiseAmt { text-align: center; font-size: 20px; font-weight: 800; color: #e8c15a; }
+  .quickRow { display: flex; gap: 8px; margin: 8px 0; }
+  #settlement { width: min(96vw,560px); margin: 8px auto; background: rgba(232,193,90,.12); border: 1px solid #8a6d2f; border-radius: 12px; padding: 10px 14px; font-size: 14px; display: none; }
+  #settlement div { padding: 2px 0; }
+  #chatRow { width: min(96vw,560px); margin: 6px auto; display: flex; gap: 8px; padding: 0 4px; }
+  #chatInput { flex: 3; border-radius: 12px; border: 1px solid #33523f; background: #10281c; color: #f3e9d2; padding: 11px 12px; font-size: 15px; }
+  #chatRow button { flex: 1; background: #1e6b45; font-size: 14px; padding: 11px 6px; }
+  #hostRow { width: min(96vw,560px); margin: 6px auto 4px; display: none; gap: 8px; padding: 0 4px; }
+  #log { width: min(96vw,560px); margin: 8px auto 26px; font-size: 12px; color: #9db894; padding: 0 10px; line-height: 1.7; }
+  #joinOverlay { position: fixed; inset: 0; background: rgba(4,14,9,.92); display: flex; align-items: center; justify-content: center; z-index: 50; }
+  #joinBox { background: #123524; border: 1.5px solid #8a6d2f; border-radius: 18px; padding: 28px 24px; width: min(88vw, 340px); text-align: center; }
+  #joinBox .joker { font-size: 52px; }
+  #joinBox h2 { color: #e8c15a; margin: 6px 0 4px; letter-spacing: 2px; }
+  #joinBox p { font-size: 13px; color: #b9c9ae; margin-bottom: 16px; }
+  #nickInput { width: 100%; border-radius: 12px; border: 1px solid #33523f; background: #0b1f16; color: #f3e9d2; padding: 13px; font-size: 16px; text-align: center; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🃏 小丑德州</h1>
+  <div class="info" id="headInfo"></div>
+</header>
+<div id="status">连接中…</div>
+<div id="tableWrap">
+  <div id="felt"><div class="emblem">🃏</div></div>
+  <div id="center">
+    <div id="pot"></div>
+    <div id="board"></div>
+  </div>
+  <div id="seats"></div>
+</div>
+<div id="timerBar"><div id="timerFill"></div></div>
+<div id="settlement"></div>
+<div id="controls"></div>
+<div id="chatRow">
+  <input id="chatInput" maxlength="40" placeholder="说点什么…">
+  <button id="chatSend">发送</button>
+</div>
+<div id="hostRow"></div>
+<div id="log"></div>
+
+<div id="joinOverlay" style="display:none">
+  <div id="joinBox">
+    <div class="joker">🃏</div>
+    <h2>小丑德州联机桌</h2>
+    <p>起个昵称，入座和朋友打真人局<br>每人买入 10,000 · 盲注 10/20 起</p>
+    <input id="nickInput" maxlength="12" placeholder="你的昵称">
+    <button class="bMain" id="joinBtn">入座</button>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const SUITS = { s: '♠', h: '♥', d: '♦', c: '♣' };
+let me = JSON.parse(localStorage.getItem('pokerMe') || 'null');
+let state = null;
+let raiseOpen = false;
+
+function cardHtml(c, small) {
+  if (c === null) return `<div class="card back ${small ? 'small' : ''}">🂠</div>`;
+  if (!c) return `<div class="card slot ${small ? 'small' : ''}"></div>`;
+  const red = c[1] === 'h' || c[1] === 'd';
+  return `<div class="card ${red ? 'red' : ''} ${small ? 'small' : ''}"><span>${c[0] === 'T' ? '10' : c[0]}</span><span>${SUITS[c[1]]}</span></div>`;
+}
+// 座位位置（自己在正下方，顺时针排）
+const POS = [
+  [50, 93], [7, 72], [7, 28], [50, 8], [93, 28], [93, 72],
+];
+function render() {
+  if (!state) return;
+  const s = state;
+  $('status').textContent = s.status + (s.you.queued ? '（你排队中，下一局入座）' : '');
+  $('headInfo').innerHTML = s.handNo ? `第 ${s.handNo} 局<br>盲注 ${s.blinds.sb}/${s.blinds.bb}` : '还没开局';
+  $('pot').textContent = s.phase === 'playing' || s.phase === 'showdown' ? (s.pot ? `底池 ${s.pot.toLocaleString()}` : '') : '';
+  $('board').innerHTML = [0,1,2,3,4].map(i => s.board[i] ? cardHtml(s.board[i], false) : '<div class="card slot"></div>').join('');
+  const mySeat = s.you.seat >= 0 ? s.you.seat : 0;
+  $('seats').innerHTML = s.seats.map(seat => {
+    if (seat.kind === 'empty') {
+      const p = POS[(seat.idx - mySeat + 6) % 6];
+      return `<div class="seat" style="left:${p[0]}%;top:${p[1]}%"><div class="hole"></div><div class="plate"><div class="name" style="color:#7d9172">空位</div><div class="act"></div></div></div>`;
+    }
+    const p = POS[(seat.idx - mySeat + 6) % 6];
+    const tags = [
+      seat.idx === mySeat && s.you.seat >= 0 ? '你' : '',
+      seat.isHost ? '桌主' : '',
+      seat.kind === 'bot' ? '🤖' : (seat.connected ? '' : '离线'),
+    ].filter(Boolean).join(' · ');
+    return `<div class="seat ${seat.folded && seat.inHand ? 'folded' : ''} ${s.actor === seat.idx ? 'actor' : ''}" style="left:${p[0]}%;top:${p[1]}%">
+      ${seat.bubble ? `<div class="bubble">${esc(seat.bubble)}</div>` : ''}
+      <div class="hole">${seat.hole.map(c => cardHtml(c, true)).join('')}</div>
+      <div class="plate">
+        <div class="name">${esc(seat.name)}${s.dealer === seat.idx && s.phase !== 'waiting' ? '<span class="dealerBtn">D</span>' : ''}</div>
+        <div class="stack">${seat.stack.toLocaleString()}${tags ? ` <span style="color:#9db894;font-size:10px">${tags}</span>` : ''}</div>
+        <div class="act">${seat.stack <= 0 && seat.kind !== 'empty' ? '已下场' : esc(seat.lastAction || '')}</div>
+      </div>
+      ${seat.betRound > 0 ? `<div class="betChip">${seat.betRound.toLocaleString()}</div>` : ''}
+    </div>`;
+  }).join('');
+  // 结算
+  if (s.settlement.length && s.phase === 'showdown') {
+    $('settlement').style.display = 'block';
+    $('settlement').innerHTML = s.settlement.map(l => `<div>${esc(l)}</div>`).join('') + '<div style="color:#9db894;font-size:12px">8 秒后自动开下一局</div>';
+  } else $('settlement').style.display = 'none';
+  renderControls();
+  $('log').innerHTML = s.log.slice(0, 12).map(l => `<div>${esc(l)}</div>`).join('');
+}
+function esc(t) { return String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function renderControls() {
+  const s = state, box = $('controls');
+  const mySeatObj = s.you.seat >= 0 ? s.seats[s.you.seat] : null;
+  let html = '';
+  if (s.legal) {
+    const L = s.legal;
+    html = `<div class="btnRow">
+      ${L.canCheck
+        ? `<button class="bFold" onclick="act('check')">让牌</button>`
+        : `<button class="bFold" onclick="act('fold')">弃牌</button>
+           <button class="bCall" onclick="act('call')">跟注 ${L.toCall.toLocaleString()}</button>`}
+      ${L.maxRaiseTo > s.currentBet ? `<button class="bRaise" onclick="toggleRaise()">${s.currentBet ? '加注' : '下注'}</button>` : ''}
+      <button class="bAllin" onclick="act('allin')">全下</button>
+    </div>
+    <div id="raiseBox" style="display:${raiseOpen ? 'block' : 'none'}">
+      <div id="raiseAmt"></div>
+      <input type="range" id="raiseRange" min="${L.minRaiseTo}" max="${L.maxRaiseTo}" step="10" value="${L.minRaiseTo}">
+      <div class="quickRow">
+        <button class="bGhost" onclick="quickRaise(0.5)">半池</button>
+        <button class="bGhost" onclick="quickRaise(1)">满池</button>
+        <button class="bGhost" onclick="quickRaise(2)">2 倍池</button>
+      </div>
+      <button class="bRaise" style="width:100%" onclick="confirmRaise()">确认${s.currentBet ? '加注' : '下注'}</button>
+    </div>`;
+  } else if (s.phase !== 'playing' && s.you.seat >= 0) {
+    if (mySeatObj && mySeatObj.stack <= 0) html = `<button class="bMain" onclick="api('/api/rebuy')">重新买入 10,000</button>`;
+    else if (s.phase === 'waiting') html = `<button class="bMain" onclick="api('/api/start')">开始牌局</button>`;
+  } else if (s.phase === 'playing') {
+    html = `<div style="text-align:center;color:#9db894;font-size:13px;padding:8px">${s.actor >= 0 ? '等 ' + esc(s.seats[s.actor].name) + ' 行动…' : ''}</div>`;
+  }
+  box.innerHTML = html;
+  const range = $('raiseRange');
+  if (range) {
+    const upd = () => { $('raiseAmt').textContent = (+range.value).toLocaleString(); };
+    range.oninput = upd; upd();
+  }
+  // 桌主操作
+  const host = $('hostRow');
+  if (s.you.isHost) {
+    host.style.display = 'flex';
+    host.innerHTML = `
+      <button class="bGhost" onclick="api('/api/host/bots',{enabled:${!s.botsEnabled}})">${s.botsEnabled ? '关闭机器人' : '开启机器人补位'}</button>
+      <button class="bGhost" onclick="if(confirm('新开一桌？所有人筹码重置 10,000'))api('/api/host/newtable')">新开一桌</button>
+      ${s.seats.filter(x => x.kind === 'human' && x.idx !== s.you.seat).map(x =>
+        `<button class="bGhost" onclick="if(confirm('请 ${esc(x.name)} 离座？'))api('/api/host/kick',{seat:${x.idx}})">请${esc(x.name)}离座</button>`).join('')}`;
+  } else host.style.display = 'none';
+}
+function toggleRaise() { raiseOpen = !raiseOpen; renderControls(); }
+function quickRaise(frac) {
+  const L = state.legal, range = $('raiseRange');
+  let target = Math.round((state.currentBet + L.pot * frac) / 10) * 10;
+  range.value = Math.max(L.minRaiseTo, Math.min(L.maxRaiseTo, target));
+  range.oninput();
+}
+function confirmRaise() { raiseOpen = false; act('raise', +$('raiseRange').value); }
+async function api(pathname, extra) {
+  const r = await fetch(pathname, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ clientId: me.clientId, token: me.token, ...(extra || {}) }),
+  });
+  const data = await r.json().catch(() => ({}));
+  if (data.state) { state = data.state; render(); }
+  if (data.error) $('status').textContent = data.error;
+  return data;
+}
+function act(action, raiseTo) { raiseOpen = false; api('/api/action', { action, raiseTo }); }
+
+setInterval(() => {
+  const bar = $('timerBar'), fill = $('timerFill');
+  if (state && state.phase === 'playing' && state.actor >= 0 && state.seats[state.actor].kind === 'human') {
+    bar.style.visibility = 'visible';
+    const left = Math.max(0, state.actorDeadline - Date.now());
+    fill.style.width = (left / 45000 * 100) + '%';
+    fill.style.background = left < 10000 ? '#d64545' : '#e8c15a';
+  } else bar.style.visibility = 'hidden';
+}, 200);
+
+$('chatSend').onclick = () => {
+  const t = $('chatInput').value.trim();
+  if (t) { api('/api/chat', { text: t }); $('chatInput').value = ''; }
+};
+$('chatInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('chatSend').click(); });
+
+async function join(name) {
+  const r = await fetch('/api/join', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...(me || {}), name }),
+  });
+  const data = await r.json();
+  me = { clientId: data.clientId, token: data.token, name };
+  localStorage.setItem('pokerMe', JSON.stringify(me));
+  state = data.state;
+  $('joinOverlay').style.display = 'none';
+  render();
+  connect();
+}
+function connect() {
+  const es = new EventSource(`/api/events?clientId=${me.clientId}&token=${me.token}`);
+  es.onmessage = (e) => { state = JSON.parse(e.data); render(); };
+  es.onerror = () => { /* EventSource 自动重连 */ };
+}
+$('joinBtn').onclick = () => {
+  const name = $('nickInput').value.trim() || '玩家' + Math.floor(Math.random() * 900 + 100);
+  join(name);
+};
+$('nickInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('joinBtn').click(); });
+
+if (me && me.name) join(me.name);
+else $('joinOverlay').style.display = 'flex';
+</script>
+</body>
+</html>
